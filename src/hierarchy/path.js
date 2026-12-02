@@ -1,30 +1,13 @@
 export default function(end) {
-  var start = this,
-      ancestor = leastCommonAncestor(start, end),
-      nodes = [start];
-  while (start !== ancestor) {
-    start = start.parent;
-    nodes.push(start);
+  if (this === end) return [this];
+  var start = this.ancestors(),
+      finish = end.ancestors(),
+      ancestor = null;
+  while (start.length && finish.length && start[start.length - 1] === finish[finish.length - 1]) {
+    ancestor = start.pop();
+    finish.pop();
   }
-  var k = nodes.length;
-  while (end !== ancestor) {
-    nodes.splice(k, 0, end);
-    end = end.parent;
-  }
-  return nodes;
-}
-
-function leastCommonAncestor(a, b) {
-  if (a === b) return a;
-  var aNodes = a.ancestors(),
-      bNodes = b.ancestors(),
-      c = null;
-  a = aNodes.pop();
-  b = bNodes.pop();
-  while (a === b) {
-    c = a;
-    a = aNodes.pop();
-    b = bNodes.pop();
-  }
-  return c;
+  start.push(ancestor);
+  while (finish.length) start.push(finish.pop());
+  return start;
 }
