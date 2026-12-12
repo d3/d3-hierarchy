@@ -56,14 +56,15 @@ export default function() {
     var left = leafLeft(root),
         right = leafRight(root),
         x0 = left.x - separation(left, right) / 2,
-        x1 = right.x + separation(right, left) / 2;
+        x1 = right.x + separation(right, left) / 2,
+        width = x1 - x0;
 
     // Second walk, normalizing x & y to the desired size.
     return root.eachAfter(nodeSize ? function(node) {
       node.x = (node.x - root.x) * dx;
       node.y = (root.y - node.y) * dy;
     } : function(node) {
-      node.x = (node.x - x0) / (x1 - x0) * dx;
+      node.x = width === 0 ? dx / 2 : (node.x - x0) / width * dx;
       node.y = (1 - (root.y ? node.y / root.y : 1)) * dy;
     });
   }
