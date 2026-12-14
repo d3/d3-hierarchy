@@ -1,5 +1,4 @@
 export default function(end) {
-  if (this === end) return [this];
   var start = this.ancestors(),
       finish = end.ancestors(),
       ancestor = null;
