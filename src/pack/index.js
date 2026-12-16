@@ -24,7 +24,7 @@ export default function() {
       root.eachBefore(radiusLeaf(defaultRadius))
           .eachAfter(packChildrenRandom(constantZero, 1, random))
           .eachAfter(packChildrenRandom(padding, root.r / Math.min(dx, dy), random))
-          .eachBefore(translateChild(Math.min(dx, dy) / (2 * root.r)));
+          .eachBefore(translateChild(root.r === 0 ? 1 : Math.min(dx, dy) / (2 * root.r)));
     }
     return root;
   }
