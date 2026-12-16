@@ -37,3 +37,12 @@ it("treemapBinary does not break on 0-sized inputs", () => {
   const a = root.leaves().map(d => [d.x0, d.x1, d.y0, d.y1]);
   assert.deepStrictEqual(a, [[0, 1, 0, 0], [1, 1, 0, 0], [0, 1, 0, 1]]);
 });
+
+it("treemapBinary handles a long run of zero values without exhausting the stack", () => {
+  const children = Array.from({length: 20000}, () => ({value: 0}));
+  children.push({value: 1});
+  treemapBinary({value: 1, children}, 0, 0, 6, 4);
+  assert.deepStrictEqual(round(children[0]), {x0: 0, x1: 0, y0: 0, y1: 4});
+  assert.deepStrictEqual(round(children[19999]), {x0: 0, x1: 0, y0: 4, y1: 4});
+  assert.deepStrictEqual(round(children[20000]), {x0: 0, x1: 6, y0: 0, y1: 4});
+});
