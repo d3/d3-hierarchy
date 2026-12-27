@@ -30,6 +30,15 @@ it("treemap.round(round) observes the specified rounding", () => {
   ]);
 });
 
+it("treemap.round(true) preserves row weights across unequal siblings", () => {
+  const t = treemap().size([100, 50]).round(true);
+  function layout(values) {
+    return t(hierarchy({children: values.map(value => ({value}))}).sum(defaultValue)).children;
+  }
+  assert.strictEqual(layout([0.3, 59.7])[0].x1, 1);
+  assert.strictEqual(layout([0.3, 0.9, 2e-16])[2].y1, 50);
+});
+
 it("treemap.round(round) coerces the specified round to boolean", () => {
   const t = treemap().round("yes");
   assert.strictEqual(t.round(), true);

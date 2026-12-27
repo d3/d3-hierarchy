@@ -14,6 +14,7 @@ export function squarifyRatio(ratio, parent, x0, y0, x1, y1) {
       dx, dy,
       value = parent.value,
       sumValue,
+      newSum,
       minValue,
       maxValue,
       newRatio,
@@ -33,16 +34,19 @@ export function squarifyRatio(ratio, parent, x0, y0, x1, y1) {
 
     // Keep adding nodes while the aspect ratio maintains or improves.
     for (; i1 < n; ++i1) {
-      sumValue += nodeValue = nodes[i1].value;
+      newSum = sumValue + (nodeValue = nodes[i1].value);
       if (nodeValue < minValue) minValue = nodeValue;
       if (nodeValue > maxValue) maxValue = nodeValue;
-      beta = sumValue * sumValue * alpha;
+      beta = newSum * newSum * alpha;
       newRatio = Math.max(maxValue / beta, beta / minValue);
-      if (newRatio > minRatio) { sumValue -= nodeValue; break; }
+      if (newRatio > minRatio) break;
+      sumValue = newSum;
       minRatio = newRatio;
     }
 
     // Position and record the row orientation.
+    // The remaining weight can round below the weight of the current row.
+    value = Math.max(value, sumValue);
     rows.push(row = {value: sumValue, dice: dx < dy, children: nodes.slice(i0, i1)});
     if (row.dice) treemapDice(row, x0, y0, x1, value ? y0 += dy * sumValue / value : y1);
     else treemapSlice(row, x0, y0, value ? x0 += dx * sumValue / value : x1, y1);
