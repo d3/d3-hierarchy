@@ -660,6 +660,18 @@ it("stratify.path(path) imputes internal nodes", () => {
   });
 });
 
+it("stratify.path(path) computes depths and heights after trimming imputed roots", () => {
+  const root = stratify().path(d => d)(["a/b/c", "a/b/d/e/f"]);
+  assert.strictEqual(root.parent, null);
+  assert.deepStrictEqual(Array.from(root, node => [node.id, node.depth, node.height]), [
+    ["/a/b", 0, 3],
+    ["/a/b/c", 1, 0],
+    ["/a/b/d", 1, 2],
+    ["/a/b/d/e", 2, 1],
+    ["/a/b/d/e/f", 3, 0]
+  ]);
+});
+
 it("stratify.path(path) allows duplicate leaf paths", () => {
   const root = stratify().path(d => d.path)([
     {path: "/aa/aaa", number: 1},

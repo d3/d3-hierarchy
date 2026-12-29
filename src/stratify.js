@@ -1,8 +1,7 @@
 import {optional} from "./accessors.js";
 import {Node, computeHeight} from "./hierarchy/index.js";
 
-var preroot = {depth: -1},
-    ambiguous = {},
+var ambiguous = {},
     imputed = {};
 
 function defaultId(d) {
@@ -89,9 +88,12 @@ export default function() {
       }
     }
 
-    root.parent = preroot;
-    root.eachBefore(function(node) { node.depth = node.parent.depth + 1; --n; }).eachBefore(computeHeight);
     root.parent = null;
+    root.eachBefore(function(node) {
+      if (node.parent) node.depth = node.parent.depth + 1;
+      if (!node.children) computeHeight(node);
+      --n;
+    });
     if (n > 0) throw new Error("cycle");
 
     return root;

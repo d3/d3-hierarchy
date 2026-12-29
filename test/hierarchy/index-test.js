@@ -23,3 +23,8 @@ it("d3.hierarchy(data, children) ignores non-iterable children", () => {
     {source: root, target: b}
   ]);
 });
+
+it("d3.hierarchy(data, children) computes heights when the deepest child is between two leaves", () => {
+  const root = hierarchy(10000, d => d ? [0, d - 1, 0] : null);
+  root.eachBefore(node => assert.strictEqual(node.height, node.data));
+});

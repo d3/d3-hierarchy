@@ -36,10 +36,12 @@ export default function hierarchy(data, children) {
         child.parent = node;
         child.depth = node.depth + 1;
       }
+    } else {
+      computeHeight(node);
     }
   }
 
-  return root.eachBefore(computeHeight);
+  return root;
 }
 
 function node_copy() {
@@ -59,10 +61,15 @@ function copyData(node) {
   node.data = node.data.data;
 }
 
+// Visit leaves in pre-order. A parent's height is final only after its last child.
 export function computeHeight(node) {
-  var height = 0;
-  do node.height = height;
-  while ((node = node.parent) && (node.height < ++height));
+  var parent, children;
+  while (parent = node.parent) {
+    parent.height = Math.max(parent.height, node.height + 1);
+    children = parent.children;
+    if (node !== children[children.length - 1]) break;
+    node = parent;
+  }
 }
 
 export function Node(data) {
