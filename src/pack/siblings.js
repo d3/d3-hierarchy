@@ -31,9 +31,8 @@ function intersects(a, b) {
   return dr > 0 && dr * dr > dx * dx + dy * dy;
 }
 
-function score(node) {
-  var a = node._,
-      b = node.next._,
+function score(a) {
+  var b = a.next,
       ab = a.r + b.r,
       dx = (a.x * b.r + b.x * a.r) / ab,
       dy = (a.y * b.r + b.y * a.r) / ab;
@@ -41,7 +40,11 @@ function score(node) {
 }
 
 function Node(circle) {
-  this._ = circle;
+  // The geometry stays fixed until the final translation.
+  this.x = circle.x;
+  this.y = circle.y;
+  this.r = circle.r;
+  this.score = NaN; // Score of the link to next.
   this.next = null;
   this.previous = null;
 }
@@ -49,7 +52,7 @@ function Node(circle) {
 export function packSiblingsRandom(circles, random) {
   if (!(n = (circles = array(circles)).length)) return 0;
 
-  var a, b, c, n, aa, ca, i, j, k, sj, sk;
+  var a, b, c, n, i;
 
   // Place the first circle.
   a = circles[0], a.x = 0, a.y = 0;
@@ -62,56 +65,75 @@ export function packSiblingsRandom(circles, random) {
   // Place the third circle.
   place(b, a, c = circles[2]);
 
-  // Initialize the front-chain using the first three circles a, b and c.
-  a = new Node(a), b = new Node(b), c = new Node(c);
-  a.next = c.previous = b;
-  b.next = a.previous = c;
-  c.next = b.previous = a;
-
-  // Attempt to place each remaining circle…
-  pack: for (i = 3; i < n; ++i) {
-    place(a._, b._, c = circles[i]), c = new Node(c);
-
-    // Find the closest intersecting circle on the front-chain, if any.
-    // “Closeness” is determined by linear distance along the front-chain.
-    // “Ahead” or “behind” is likewise determined by linear distance.
-    j = b.next, k = a.previous, sj = b._.r, sk = a._.r;
-    do {
-      if (sj <= sk) {
-        if (intersects(j._, c._)) {
-          b = j, a.next = b, b.previous = a, --i;
-          continue pack;
-        }
-        sj += j._.r, j = j.next;
-      } else {
-        if (intersects(k._, c._)) {
-          a = k, a.next = b, b.previous = a, --i;
-          continue pack;
-        }
-        sk += k._.r, k = k.previous;
-      }
-    } while (j !== k.next);
-
-    // Success! Insert the new circle c between a and b.
-    c.previous = a, c.next = b, a.next = b.previous = b = c;
-
-    // Compute the new closest circle pair to the centroid.
-    aa = score(a);
-    while ((c = c.next) !== b) {
-      if ((ca = score(c)) < aa) {
-        a = c, aa = ca;
-      }
-    }
-    b = a.next;
-  }
-
-  // Compute the enclosing circle of the front chain.
-  a = [b._], c = b; while ((c = c.next) !== b) a.push(c._); c = packEncloseRandom(a, random);
+  // For three circles this is already the front-chain order.
+  c = packEncloseRandom(n === 3 ? [b, c, a] : packFront(circles, a, b, c), random);
 
   // Translate the circles to put the enclosing circle around the origin.
   for (i = 0; i < n; ++i) a = circles[i], a.x -= c.x, a.y -= c.y;
 
   return c.r;
+}
+
+function packFront(circles, a, b, c) {
+  var n = circles.length, i, j, k, sj, sk;
+
+  // Initialize the front-chain using the first three circles a, b and c.
+  a = new Node(a), b = new Node(b), c = new Node(c);
+  a.next = c.previous = b;
+  b.next = a.previous = c;
+  c.next = b.previous = a;
+  b.score = score(b);
+  c.score = score(c);
+
+  // Attempt to place each remaining circle…
+  pack: for (i = 3; i < n; ++i) {
+    place(a, b, c = circles[i]);
+
+    // Find the closest intersecting circle on the front-chain, if any.
+    // “Closeness” is determined by linear distance along the front-chain.
+    // “Ahead” or “behind” is likewise determined by linear distance.
+    j = b.next, k = a.previous, sj = b.r, sk = a.r;
+
+    // Along the way, find the best unchanged links on each side. Exclude
+    // a → b even if the chain has shrunk to two circles. Keep the first
+    // tie going forward and the last going backward to preserve chain order.
+    var forward, backward, forwardScore = Infinity, backwardScore = Infinity;
+    do {
+      if (sj <= sk) {
+        if (intersects(j, c)) {
+          b = j, a.next = b, b.previous = a, --i;
+          continue pack;
+        }
+        if (j.score < forwardScore && j !== a) forward = j, forwardScore = j.score;
+        sj += j.r, j = j.next;
+      } else {
+        if (intersects(k, c)) {
+          a = k, a.next = b, b.previous = a, --i;
+          continue pack;
+        }
+        if (k.score <= backwardScore && k !== a) backward = k, backwardScore = k.score;
+        sk += k.r, k = k.previous;
+      }
+    } while (j !== k.next);
+
+    // Success! Insert the new circle c between a and b.
+    c = new Node(c);
+    c.previous = a, c.next = b, a.next = b.previous = c;
+    a.score = score(a);
+    c.score = score(c);
+
+    // Choose the closest pair in chain order, starting at a. The link
+    // c → b is eligible only on subsequent insertions.
+    if (b.score < a.score) a = b;
+    if (forwardScore < a.score) a = forward;
+    if (backwardScore < a.score) a = backward;
+    b = a.next;
+  }
+
+  var front = [b];
+  c = b;
+  while ((c = c.next) !== b) front.push(c);
+  return front;
 }
 
 export default function(circles) {

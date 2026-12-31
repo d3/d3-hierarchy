@@ -14,6 +14,42 @@ it("packSiblings(circles) produces a non-overlapping layout of circles", () => {
   assert.strictEqual(intersectsAny(packSiblings([2.23606797749979, 52.07088264296293, 5.196152422706632, 20.09975124224178, 357.11557267679996, 4.898979485566356, 14.7648230602334, 17.334875731491763].map(circleRadius))), false);
 });
 
+it("packSiblings(circles) preserves the enclosure order for three circles", () => {
+  const y = Math.sqrt(3) / 3;
+  assert.deepStrictEqual(packSiblings([1, 1, 1].map(circleRadius)), [
+    {r: 1, x: -1, y: -y},
+    {r: 1, x: 1, y: -y},
+    {r: 1, x: 0, y: 2 * y}
+  ]);
+});
+
+it("packSiblings(circles) breaks ties in front-chain order", () => {
+  for (const [radii, first, second] of [
+    [[1, 1, 1, 1, 1], 0, 3],
+    [[2, 1, 1, 1, 1, 1, 1], 1, 3],
+    [[3, 1, 2, 2, 1, 3, 1, 1], 1, 3],
+    [[2, 0, 1, 1, 1], 0, 3]
+  ]) {
+    const circles = packSiblings(radii.map(circleRadius));
+    const last = circles.pop();
+    for (const i of [first, second]) {
+      const {x, y, r} = circles[i];
+      assert.ok(Math.abs(Math.hypot(last.x - x, last.y - y) - (last.r + r)) < 1e-9);
+    }
+  }
+});
+
+it("packSiblings(circles) preserves the placement after a collision shortens the chain", () => {
+  const circles = packSiblings([0, 1, 1, 1, 1].map(circleRadius));
+  assert.deepStrictEqual(circles.map(({x, y}) => [x, y]), [
+    [0, 0],
+    [1, 0],
+    [-1, 0],
+    [0, -Math.sqrt(3)],
+    [0, Math.sqrt(3)]
+  ]);
+});
+
 it("packSiblings(circles) can successfully pack a circle with a tiny radius", () => {
   assert.strictEqual(intersectsAny(packSiblings([
     0.5672035864083508,
